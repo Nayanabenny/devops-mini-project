@@ -109,9 +109,12 @@ jobs:
           kubectl -n monitoring port-forward svc/prometheus 9090:9090 &
           sleep 5
           for i in $(seq 1 12); do
-            UP=$(curl -s 'http://localhost:9090/api/v1/query?query=count(up{app="devops-mini-app"}==1)' | jq -r '.data.result[0].value[1] // "0"')
+            UP=$(curl -sG http://localhost:9090/api/v1/query \
+                 --data-urlencode 'query=count(up{app="devops-mini-app"}==1)' \
+                 | jq -r '.data.result[0].value[1] // "0"')
             echo "App pods scraped by Prometheus: $UP"
             [ "$UP" = "2" ] && exit 0
             sleep 10
           done
+          curl -s http://localhost:9090/api/v1/targets | jq '.data.activeTargets[] | {pod: .labels.pod, health, lastError}'
           exit 1
