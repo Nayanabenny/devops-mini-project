@@ -51,6 +51,7 @@ data:
         },
         {
           "type": "stat", "title": "Total Requests",
+          "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "blue" } } },
           "gridPos": { "x": 6, "y": 0, "w": 6, "h": 5 },
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "targets": [ { "expr": "sum(app_requests_total)", "refId": "A" } ]
@@ -64,6 +65,7 @@ data:
         },
         {
           "type": "stat", "title": "Error Responses (4xx/5xx)",
+          "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "orange" } } },
           "gridPos": { "x": 18, "y": 0, "w": 6, "h": 5 },
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "targets": [ { "expr": "sum(app_requests_total{status=~\"4..|5..\"}) or vector(0)", "refId": "A" } ]

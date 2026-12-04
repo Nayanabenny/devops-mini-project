@@ -32,7 +32,7 @@ kubectl apply -f monitoring/grafana.yaml
 
 | Service | URL (NodePort) |
 |---------|----------------|
-| App | http://localhost:30080 |
+| App | http://localhost:30081 |
 | Prometheus | http://localhost:30090 |
 | Grafana | http://localhost:30030 |
 
