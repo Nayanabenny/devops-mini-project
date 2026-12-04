@@ -1,0 +1,2 @@
+IMAGE                 ID             DISK USAGE   CONTENT SIZE   EXTRA
+devops-mini-app:1.0   7bdacf133add        205MB           50MB        

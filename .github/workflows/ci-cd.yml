@@ -10,7 +10,7 @@ on:
 env:
   IMAGE_NAME: devops-mini-app
   IMAGE_TAG: "1.0"
-  GHCR_IMAGE: ghcr.io/nayanabenny/devops-mini-app
+  GHCR_IMAGE: ghcr.io/nayanabenny/devops-mini-project
 
 jobs:
   # ---------- Stage 1: Continuous Integration ----------
@@ -18,8 +18,8 @@ jobs:
     name: 1. Build & Test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Install dependencies
@@ -37,7 +37,7 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build Docker image
         run: docker build -t $IMAGE_NAME:$IMAGE_TAG .
       - name: Push image to GitHub Container Registry
@@ -50,7 +50,7 @@ jobs:
           docker push $GHCR_IMAGE:${{ github.sha }}
       - name: Save image for deploy stage
         run: docker save $IMAGE_NAME:$IMAGE_TAG -o image.tar
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: docker-image
           path: image.tar
@@ -62,8 +62,8 @@ jobs:
     needs: docker
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
         with:
           name: docker-image
       - name: Create Kubernetes cluster (kind)

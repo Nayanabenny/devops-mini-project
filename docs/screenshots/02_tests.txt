@@ -1,0 +1,11 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.1, pytest-8.3.4, pluggy-1.7.0 -- C:\Users\ncmia\AppData\Local\Temp\claude\s\661733396657\scratchpad\venv\Scripts\python.exe
+rootdir: C:\Users\ncmia\OneDrive\Desktop\VS_CODE\MCA LAB PROGRAMS\SEM 5\DEVOPS\CIA3-partB\app
+collecting ... collected 4 items
+
+test_app.py::test_home PASSED                                            [ 25%]
+test_app.py::test_tasks PASSED                                           [ 50%]
+test_app.py::test_health PASSED                                          [ 75%]
+test_app.py::test_metrics PASSED                                         [100%]
+
+============================== 4 passed in 0.37s ==============================

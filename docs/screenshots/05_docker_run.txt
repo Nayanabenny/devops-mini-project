@@ -1,0 +1,6 @@
+NAMES                  IMAGE                 STATUS         PORTS
+devops-mini-app-test   devops-mini-app:1.0   Up 3 seconds   0.0.0.0:5050->5000/tcp, [::]:5050->5000/tcp
+
+{"message":"Hello from the DevOps Mini Project!","pod":"6c9fe4b295e4","version":"1.0"}
+
+{"status":"UP"}

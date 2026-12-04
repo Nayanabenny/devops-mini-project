@@ -1,5 +1,8 @@
 FROM python:3.12-slim
 
+LABEL org.opencontainers.image.source=https://github.com/Nayanabenny/devops-mini-project
+LABEL org.opencontainers.image.description="DevOps mini project Flask app"
+
 WORKDIR /app
 
 COPY app/requirements.txt .
