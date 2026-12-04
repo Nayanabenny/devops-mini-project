@@ -1,0 +1,104 @@
+name: CI-CD Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  IMAGE_NAME: devops-mini-app
+  IMAGE_TAG: "1.0"
+  GHCR_IMAGE: ghcr.io/nayanabenny/devops-mini-app
+
+jobs:
+  # ---------- Stage 1: Continuous Integration ----------
+  test:
+    name: 1. Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r app/requirements.txt
+      - name: Run unit tests
+        working-directory: app
+        run: pytest -v
+
+  # ---------- Stage 2: Docker image ----------
+  docker:
+    name: 2. Docker Build & Push
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker image
+        run: docker build -t $IMAGE_NAME:$IMAGE_TAG .
+      - name: Push image to GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          docker tag $IMAGE_NAME:$IMAGE_TAG $GHCR_IMAGE:$IMAGE_TAG
+          docker tag $IMAGE_NAME:$IMAGE_TAG $GHCR_IMAGE:${{ github.sha }}
+          docker push $GHCR_IMAGE:$IMAGE_TAG
+          docker push $GHCR_IMAGE:${{ github.sha }}
+      - name: Save image for deploy stage
+        run: docker save $IMAGE_NAME:$IMAGE_TAG -o image.tar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: docker-image
+          path: image.tar
+          retention-days: 1
+
+  # ---------- Stage 3: Continuous Deployment ----------
+  deploy:
+    name: 3. Deploy to Kubernetes & Verify Monitoring
+    needs: docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: docker-image
+      - name: Create Kubernetes cluster (kind)
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: devops
+      - name: Load image into cluster
+        run: kind load image-archive image.tar --name devops
+      - name: Deploy application
+        run: |
+          kubectl apply -f k8s/app.yaml
+          kubectl -n devops-app rollout status deployment/devops-mini-app --timeout=120s
+          kubectl -n devops-app get pods,svc
+      - name: Deploy monitoring (Prometheus + Grafana)
+        run: |
+          kubectl apply -f monitoring/prometheus.yaml
+          kubectl apply -f monitoring/grafana.yaml
+          kubectl -n monitoring rollout status deployment/prometheus --timeout=180s
+          kubectl -n monitoring rollout status deployment/grafana --timeout=180s
+          kubectl -n monitoring get pods,svc
+      - name: Smoke test the app
+        run: |
+          kubectl -n devops-app port-forward svc/devops-mini-app 8080:80 &
+          sleep 5
+          curl -sf http://localhost:8080/
+          curl -sf http://localhost:8080/health
+          for i in $(seq 1 20); do curl -s http://localhost:8080/tasks > /dev/null; done
+      - name: Check Prometheus is scraping the app
+        run: |
+          kubectl -n monitoring port-forward svc/prometheus 9090:9090 &
+          sleep 5
+          for i in $(seq 1 12); do
+            UP=$(curl -s 'http://localhost:9090/api/v1/query?query=count(up{app="devops-mini-app"}==1)' | jq -r '.data.result[0].value[1] // "0"')
+            echo "App pods scraped by Prometheus: $UP"
+            [ "$UP" = "2" ] && exit 0
+            sleep 10
+          done
+          exit 1

@@ -1,0 +1,8 @@
+.git
+.github
+docs
+k8s
+monitoring
+**/__pycache__
+**/.pytest_cache
+*.docx

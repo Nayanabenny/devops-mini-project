@@ -1,0 +1,65 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: devops-app
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: devops-mini-app
+  namespace: devops-app
+  labels:
+    app: devops-mini-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: devops-mini-app
+  template:
+    metadata:
+      labels:
+        app: devops-mini-app
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "5000"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: app
+          image: devops-mini-app:1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5000
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: devops-mini-app
+  namespace: devops-app
+spec:
+  type: NodePort
+  selector:
+    app: devops-mini-app
+  ports:
+    - port: 80
+      targetPort: 5000
+      nodePort: 30080
